@@ -1491,6 +1491,13 @@ window.addEventListener("hashchange",route);route();
     "a.ds-btn.rk-out{display:inline-block;text-decoration:none;background:transparent;color:var(--text);border:1.5px solid var(--text)}",
     ".rk-msg{background:var(--card);color:var(--muted);border-radius:18px;padding:16px;text-align:center}",
     ".rk-msg.err{color:#8a3a14;background:#fde8dd}",
+    ".rk-tj{background:#fdf8ec;border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}",
+    ".rk-tj:last-child{margin-bottom:0}",
+    ".rk-tji{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;font-size:17px;font-weight:700}",
+    ".rk-tjt{flex:1;min-width:0}",
+    ".rk-tjt b{display:block;font-size:14px;color:var(--text)}",
+    ".rk-tjt span{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}",
+    "a.ds-btn.rk-tjb{display:inline-block;flex:none;padding:7px 16px;font-size:12.5px;border-radius:999px;text-decoration:none}",
     ".rk-empty{color:var(--muted);padding:6px 0}"
   ].join("\n");
   var st = document.createElement("style");
@@ -1644,6 +1651,7 @@ window.addEventListener("hashchange",route);route();
   function pageHTML() {
     return '<main class="ds rk"><div class="crumb"><a href="#beranda">Beranda</a> \u203a Admin \u203a Dasbor Developer</div>'
       + '<div class="rk-wrap"><h2>Dasbor Developer</h2><p class="rk-sub">Ringkasan kelas dalam satu halaman. Hanya terlihat oleh akun developer.</p>'
+      + '<div id="rktj"></div>'
       + '<div id="rkbody"><div class="rk-msg">Memuat data...</div></div></div></main>';
   }
 
@@ -1664,6 +1672,33 @@ window.addEventListener("hashchange",route);route();
     return next();
   }
 
+  var TJ = [
+    { key: "kelas", rpc: "kelas_pengajuan_list", icon: "ti-users", bg: "var(--greenbg)", fg: "#0f6e56", judul: "Pengajuan kelas", satu: "santri menunggu persetujuan", nol: "menunggu persetujuan", href: "#presensi", lihat: function () { PR.pend = "kelas"; } },
+    { key: "curhat", rpc: "curhat_moderator_list", icon: "ti-message-heart", bg: "#fde8d3", fg: "#b3401a", judul: "Curhat baru", satu: "pesan belum dibalas", nol: "belum dibalas", href: "#curhat" },
+    { key: "diskusi", rpc: "diskusi_laporan_list", icon: "ti-flag", bg: "var(--greenbg)", fg: "#0f6e56", judul: "Laporan diskusi", satu: "balasan dilaporkan", nol: "balasan dilaporkan", href: "#diskusi" }
+  ];
+  function tjRow(t, n) {
+    return '<div class="rk-tj"><div class="rk-tji" style="background:' + t.bg + ';color:' + t.fg + '"><i class="ti ' + t.icon + '" aria-hidden="true"></i></div>'
+      + '<div class="rk-tjt"><b>' + t.judul + '</b><span>' + (n === 1 ? "1 " + t.satu : n + " " + t.satu) + '</span></div>'
+      + '<a class="ds-btn rk-tjb" href="' + t.href + '" data-tj="' + t.key + '">Lihat</a></div>';
+  }
+  function tjLoad() {
+    var b = document.getElementById("rktj");
+    if (!b) return;
+    Promise.all(TJ.map(function (t) { return sb.rpc(t.rpc).then(function (x) { return x.error ? null : (x.data || []).length; }).catch(function () { return null; }); }))
+      .then(function (ns) {
+        if (!document.getElementById("rktj")) return;
+        var rows = TJ.map(function (t, i) { return ns[i] > 0 ? tjRow(t, ns[i]) : ""; }).join("");
+        b.innerHTML = rows ? rows : '<div class="rk-tj"><div class="rk-tjt"><b>Tidak ada yang perlu ditinjau</b><span>Semua pengajuan, curhat, dan laporan sudah ditangani.</span></div></div>';
+      });
+  }
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest && e.target.closest("[data-tj]");
+    if (!el) return;
+    var t = TJ.filter(function (x) { return x.key === el.getAttribute("data-tj"); })[0];
+    if (t && t.lihat) t.lihat();
+  });
+
   function load() {
     var b = document.getElementById("rkbody");
     Promise.all([
@@ -1682,6 +1717,7 @@ window.addEventListener("hashchange",route);route();
       RK.d = { santri: r[0].data || [], sesi: r[1], presensi: r[2], tugas: r[3], kumpul: r[4], kuis: r[5], hasil: r[6], materi: r[7], video: r[8] };
       RK.c = calc(RK.d, new Date().toLocaleDateString("en-CA", { timeZone: TZ }));
       b.innerHTML = render(RK.c);
+      tjLoad();
     }).catch(function () {
       var e = document.getElementById("rkbody");
       if (e) e.innerHTML = '<div class="rk-msg err">Data dasbor tidak dapat dimuat. Coba muat ulang halaman.</div>';
