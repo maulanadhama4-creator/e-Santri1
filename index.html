@@ -1,4 +1,4 @@
-\<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -66,10 +66,25 @@ h2{font-size:24px;margin:8px 0}
 .gal figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .gal img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 .gal figcaption{padding:8px 10px;font-size:13px;line-height:1.4;color:var(--muted)}
+.lb-op{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;text-align:left}
 .bx-bar{margin:12px 0 0}
 .ss .bx-bar{margin:-18px 0 24px}
 .bx-del{margin-left:8px;color:#ffd2c2;border-color:rgba(250,126,74,.55)}
 .bx-gd{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;color:#b3401a;font:inherit;font-weight:700;font-size:12.5px;padding:8px;cursor:pointer}
+.lb{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(8,10,14,.94);padding:calc(env(safe-area-inset-top,0px) + 56px) 64px calc(env(safe-area-inset-bottom,0px) + 56px)}
+.lb.open{display:flex}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.lb-x{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:20px;cursor:pointer;display:grid;place-items:center;padding:0}
+.lb-x:hover{background:rgba(255,255,255,.22)}
+.lb-nav{position:fixed;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:24px;cursor:pointer;display:grid;place-items:center;padding:0}
+.lb-nav:hover{background:rgba(255,255,255,.22)}
+.lb-nav:disabled{opacity:.3;cursor:default}
+.lb-p{left:12px}.lb-n{right:12px}
+.lb-cap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;color:#fff;font-size:14px;opacity:.9}
+.lb-dl{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 42px);display:inline-flex;align-items:center;gap:8px;background:var(--green);color:#fff;border:0;border-radius:999px;padding:10px 20px;font-weight:700;font-size:13.5px;cursor:pointer;text-decoration:none}
+.lb-dl:hover{filter:brightness(1.08)}
+.lb-dl[aria-disabled="true"]{opacity:.6;pointer-events:none}
+@media(max-width:620px){.lb{padding:calc(env(safe-area-inset-top,0px) + 50px) 10px calc(env(safe-area-inset-bottom,0px) + 90px)}.lb-nav{width:42px;height:42px;font-size:20px}.lb-p{left:4px}.lb-n{right:4px}.lb-dl{bottom:calc(env(safe-area-inset-bottom,0px) + 54px)}}
 .bx-f{margin:12px 0 0;box-shadow:none}
 #bxm .rdp{max-width:640px}
 @media(max-width:600px){.gal{gap:6px}.gal figcaption{padding:5px 6px;font-size:10.5px}}
@@ -593,7 +608,7 @@ function ssAll(){return NEWSX.concat(NEWS)}
 function galAll(){return GALX.concat(GAL)}
 function bxDev(){return !!(SESS&&SESS.r==="developer")}
 function bxBar(k){if(!bxDev())return"";return '<div class="bx-bar"><button type="button" class="'+(k==="news"?"ssb":"ds-btn")+'" data-bx="add" data-k="'+k+'">+ '+(k==="news"?"Tambah Berita":"Tambah Foto")+'</button></div>'}
-function galHTML(){return '<section class="sec" id="galsec"><h2>Galeri Santri</h2>'+bxBar("gal")+'<div class="gal">'+galAll().map(function(g){return '<figure><img src="'+g.s+'" alt="'+g.c.replace(/"/g,'&quot;')+'" loading="lazy"><figcaption>'+g.c+'</figcaption>'+(g.did&&bxDev()?'<button type="button" class="bx-gd" data-bx="delg" data-id="'+g.did+'">Hapus foto</button>':"")+'</figure>'}).join('')+'</div></section>'}
+function galHTML(){return '<section class="sec" id="galsec"><h2>Galeri Santri</h2>'+bxBar("gal")+'<div class="gal">'+galAll().map(function(g,i){return '<figure><button type="button" class="lb-op" data-lb="'+i+'" aria-label="Lihat foto '+g.c.replace(/"/g,'&quot;')+' secara penuh"><img src="'+g.s+'" alt="'+g.c.replace(/"/g,'&quot;')+'" loading="lazy"></button><figcaption>'+g.c+'</figcaption>'+(g.did&&bxDev()?'<button type="button" class="bx-gd" data-bx="delg" data-id="'+g.did+'">Hapus foto</button>':"")+'</figure>'}).join('')+'</div></section>'}
 function ssDots(){document.querySelectorAll(".ssdt").forEach(function(x,k){x.classList.toggle("on",k===SI)})}
 function ssGo(n,rel){var l=document.querySelector(".ssl");if(!l)return;var c=l.children.length;SI=rel?(SI+n+c)%c:n;l.scrollTo({left:SI*l.clientWidth,behavior:"smooth"});ssDots()}
 function ssInit(){clearInterval(ST);var l=document.querySelector(".ssl");if(!l)return;SI=0;l.scrollLeft=0;ssDots();l.addEventListener("scroll",function(){var k=Math.round(l.scrollLeft/(l.clientWidth||1));if(k!==SI){SI=k;ssDots()}},{passive:true})}
@@ -804,6 +819,25 @@ if(a==="save"){bxSave();return}
 if(a==="deln"||a==="delg"){if(!bxDev()||!sb)return;if(!el.getAttribute("data-arm")){el.setAttribute("data-arm","1");var old=el.textContent;el.textContent="Klik lagi untuk menghapus";setTimeout(function(){if(el.isConnected){el.removeAttribute("data-arm");el.textContent=old}},4000);return}
 var id=el.getAttribute("data-id"),isN=a==="deln",it=(isN?NEWSX:GALX).filter(function(r){return r.did===id})[0];el.disabled=true;
 sb.from(isN?"kesantrian_berita":"galeri_foto").delete().eq("id",id).select("id").then(function(x){if(x.error||!x.data||!x.data.length)throw new Error("hapus");if(it&&it.gp)sb.storage.from("beranda-media").remove([it.gp]);if(isN)NEWSX=NEWSX.filter(function(r){return r.did!==id});else GALX=GALX.filter(function(r){return r.did!==id});bxRender()}).catch(function(){el.disabled=false;el.textContent="Gagal menghapus"})}});
+/* ---------- Galeri: lihat penuh dan unduh ---------- */
+var LB={i:0};
+function lbList(){return galAll()}
+function lbEnsure(){if(document.getElementById("lbx"))return;var m=document.createElement("div");m.id="lbx";m.className="lb";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-label","Pratinjau foto galeri");
+m.innerHTML='<button type="button" class="lb-x" data-lb="close" aria-label="Tutup">&#10005;</button><button type="button" class="lb-nav lb-p" data-lb="prev" aria-label="Foto sebelumnya">&#8249;</button><img id="lbimg" alt=""><button type="button" class="lb-nav lb-n" data-lb="next" aria-label="Foto berikutnya">&#8250;</button><a id="lbdl" class="lb-dl" download target="_blank" rel="noopener">Unduh</a><div class="lb-cap" id="lbcap"></div>';
+m.addEventListener("click",function(e){if(e.target===m)lbClose()});
+document.body.appendChild(m)}
+function lbShow(){var a=lbList();if(!a.length)return;LB.i=Math.max(0,Math.min(LB.i,a.length-1));var i=LB.i,g=a[i],img=document.getElementById("lbimg"),dl=document.getElementById("lbdl"),cap=document.getElementById("lbcap"),nm=(g.c?slug(g.c):"foto")+".jpg";
+img.src=g.s;img.alt=g.c||"";cap.textContent="Foto "+(i+1)+" dari "+a.length+(g.c?" \u00b7 "+g.c:"");
+if(g.gp&&sb){dl.removeAttribute("href");dl.setAttribute("aria-disabled","true");dl.textContent="Menyiapkan...";
+sb.storage.from("beranda-media").createSignedUrl(g.gp,120,{download:nm}).then(function(x){if(LB.i!==i)return;dl.textContent="Unduh";dl.removeAttribute("aria-disabled");if(!x.error&&x.data)dl.href=x.data.signedUrl;else{dl.href=g.s;dl.setAttribute("download",nm)}}).catch(function(){if(LB.i!==i)return;dl.textContent="Unduh";dl.removeAttribute("aria-disabled");dl.href=g.s;dl.setAttribute("download",nm)})}
+else{dl.textContent="Unduh";dl.removeAttribute("aria-disabled");dl.href=g.s;dl.setAttribute("download",nm)}}
+function lbOpen(i){lbEnsure();LB.i=i;document.body.style.overflow="hidden";var m=document.getElementById("lbx");m.classList.add("open");lbShow()}
+function lbClose(){var m=document.getElementById("lbx");if(m)m.classList.remove("open");document.body.style.overflow=""}
+function lbStep(d){var a=lbList();if(!a.length)return;LB.i=(LB.i+d+a.length)%a.length;lbShow()}
+document.addEventListener("keydown",function(e){var m=document.getElementById("lbx");if(!m||!m.classList.contains("open"))return;if(e.key==="Escape")lbClose();else if(e.key==="ArrowLeft")lbStep(-1);else if(e.key==="ArrowRight")lbStep(1)});
+(function(){var x0=null;document.addEventListener("touchstart",function(e){var m=document.getElementById("lbx");if(!m||!m.classList.contains("open")||e.target.closest(".lb-nav,.lb-x,.lb-dl"))return;x0=e.touches[0].clientX},{passive:true});
+document.addEventListener("touchend",function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)lbStep(dx>0?-1:1)},{passive:true})})();
+document.addEventListener("click",function(e){var el=e.target.closest&&e.target.closest("[data-lb]");if(el){var a=el.getAttribute("data-lb");if(a==="close")lbClose();else if(a==="prev")lbStep(-1);else if(a==="next")lbStep(1);else lbOpen(parseInt(a,10));return}});
 /* ---------- Presensi ---------- */
 function presensiPage(){return '<main class="ds"><div class="crumb"><a href="#beranda">Beranda</a> › Interaksi dan Tugas › Presensi</div><h2>Presensi</h2><div id="prroot"><div class="ds-msg">Memuat...</div></div></main>'}
 function presensiInit(){if(!SESS||!sb)return;PR.tab=PR.pend||"sesi";PR.pend=null;if(dsMod())prModList();else prSantri()}
