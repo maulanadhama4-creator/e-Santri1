@@ -451,6 +451,14 @@ body.locked #auth{display:flex}
 .np-i.un{background:var(--greenbg)}
 .np-i span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px;line-height:1.5}
 .np-i small{color:var(--muted);font-size:12px}
+.np-set{border:1px solid var(--line);border-radius:12px;margin:0 2px 8px;padding:8px 10px;font-size:14px}
+.np-set summary{cursor:pointer;font-weight:600}
+.np-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.np-row select,.np-row input[type=range]{max-width:55%;font:inherit}
+.np-set .ds-btn{margin-top:8px}
+.nt-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translate(-50%,-160%);opacity:0;pointer-events:none;transition:transform .3s,opacity .3s;width:min(420px,calc(100% - 24px));z-index:70;text-align:left;border:0;border-radius:14px;padding:12px 14px;background:var(--navy);color:#fff;font:inherit;box-shadow:0 14px 34px rgba(0,0,0,.3);cursor:pointer}
+.nt-toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.nt-toast span{display:block;font-size:13.5px;opacity:.85;margin-top:2px}
 .ds-gal{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .ds-gal img{width:130px;height:130px;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}
 .ds-reply.best{border-color:var(--green);box-shadow:0 0 0 2px var(--greenbg)}
@@ -1417,14 +1425,53 @@ function pdfPrint(title,meta,head,rows){var h='<!doctype html><html lang="id"><h
 var f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";document.body.appendChild(f);var d=f.contentWindow.document;d.open();d.write(h);d.close();setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(function(){f.remove()},3000)},350)}
 function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"data"}
 /* ---------- Notifikasi ---------- */
-var NT={t:0,n:0};
+var NT={t:0,n:0,seen:{},last:0,ch:null,tt:0,icon:void 0};
 function ntIcon(){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>'}
-function ntInit(){if(!SESS||!sb)return;if(!document.getElementById("nbell")){var b=document.createElement("button");b.id="nbell";b.type="button";b.className="nbell";b.setAttribute("aria-label","Notifikasi");b.setAttribute("data-nt","toggle");b.innerHTML=ntIcon()+'<span class="nbadge" hidden></span>';var bg=document.getElementById("bg"),hr=document.getElementById("hr");if(!hr){hr=document.createElement("div");hr.id="hr";hr.className="hr";bg.parentNode.insertBefore(hr,bg);hr.appendChild(bg)}hr.insertBefore(b,bg);var p=document.createElement("div");p.id="npanel";p.hidden=true;document.body.appendChild(p)}if(!NT.t)NT.t=setInterval(ntPoll,45000);ntPoll()}
-function ntStop(){chStop();if(NT.t){clearInterval(NT.t);NT.t=0}var b=document.getElementById("nbell");if(b)b.remove();var p=document.getElementById("npanel");if(p)p.remove();NT.n=0}
-function ntBadge(){var s=document.querySelector("#nbell .nbadge");if(!s)return;s.hidden=!NT.n;s.textContent=NT.n>99?"99+":String(NT.n)}
-function ntPoll(){if(!SESS||!sb||document.hidden)return;sb.from("notifikasi").select("id",{count:"exact",head:true}).eq("user_id",SESS.id).eq("dibaca",false).then(function(x){if(x.error)return;NT.n=x.count||0;ntBadge()}).catch(function(){})}
+function ntInit(){if(!SESS||!sb)return;if(!document.getElementById("nbell")){var b=document.createElement("button");b.id="nbell";b.type="button";b.className="nbell";b.setAttribute("aria-label","Notifikasi");b.setAttribute("data-nt","toggle");b.innerHTML=ntIcon()+'<span class="nbadge" hidden></span>';var bg=document.getElementById("bg"),hr=document.getElementById("hr");if(!hr){hr=document.createElement("div");hr.id="hr";hr.className="hr";bg.parentNode.insertBefore(hr,bg);hr.appendChild(bg)}hr.insertBefore(b,bg);var p=document.createElement("div");p.id="npanel";p.hidden=true;document.body.appendChild(p)}if(!NT.t)NT.t=setInterval(ntPoll,20000);ntBoot();ntPoll()}
+function ntStop(){chStop();if(NT.t){clearInterval(NT.t);NT.t=0}var b=document.getElementById("nbell");if(b)b.remove();var p=document.getElementById("npanel");if(p)p.remove();if(NT.ch){try{sb.removeChannel(NT.ch)}catch(e){}NT.ch=null}NT.n=0;NT.last=0;NT.seen={}}
+function ntBadge(){var s=document.querySelector("#nbell .nbadge");if(!s)return;s.hidden=!NT.n;s.textContent=NT.n>99?"99+":String(NT.n);try{if(navigator.setAppBadge){if(NT.n)navigator.setAppBadge(NT.n);else navigator.clearAppBadge()}}catch(e){}}
+/* ---- Nada dering & notifikasi perangkat ---- */
+var NTP={sound:1,tone:"lonceng",vol:.8,vib:1,sys:1};
+try{var _np=JSON.parse(localStorage.getItem("es_nt_prefs")||"null");if(_np)for(var _k in _np)NTP[_k]=_np[_k]}catch(e){}
+function ntSave(){try{localStorage.setItem("es_nt_prefs",JSON.stringify(NTP))}catch(e){}}
+function ntSaveLast(){try{localStorage.setItem("es_nt_last_"+SESS.id,String(NT.last))}catch(e){}}
+var NTLBL={lonceng:"Lonceng",chime:"Chime",lembut:"Lembut",dering:"Dering telepon",bip:"Bip"};
+/* [frekuensi, mulai(dtk), durasi(dtk), gelombang, gain] */
+var NTONES={
+lonceng:[[784,0,1.6,"sine",1],[1568,0,1,"sine",.3],[2352,0,.6,"sine",.15],[988,.45,1.8,"sine",1],[1976,.45,1.1,"sine",.3],[2964,.45,.6,"sine",.15]],
+chime:[[523,0,.6,"triangle",1],[659,.15,.6,"triangle",1],[784,.3,.6,"triangle",1],[1047,.45,.9,"triangle",1]],
+lembut:[[523,0,.9,"sine",1],[784,.25,1.2,"sine",1]],
+dering:[[440,0,.4,"sine",.7],[480,0,.4,"sine",.7],[440,.5,.4,"sine",.7],[480,.5,.4,"sine",.7],[440,1.3,.4,"sine",.7],[480,1.3,.4,"sine",.7],[440,1.8,.4,"sine",.7],[480,1.8,.4,"sine",.7]],
+bip:[[1000,0,.12,"square",.35],[1000,.2,.12,"square",.35],[1400,.4,.22,"square",.35]]};
+var NAC=null;
+function ntCtx(){try{if(!NAC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;NAC=new C()}if(NAC.state==="suspended")NAC.resume();return NAC}catch(e){return null}}
+["pointerdown","touchstart","keydown"].forEach(function(ev){document.addEventListener(ev,ntCtx,{passive:true})});
+function ntPlay(name,vol){var c=ntCtx();if(!c)return;try{var t0=c.currentTime+.03,seq=NTONES[name]||NTONES.lonceng,m=c.createGain();m.gain.value=Math.max(0,Math.min(1,vol==null?NTP.vol:vol));m.connect(c.destination);seq.forEach(function(n){var o=c.createOscillator(),g=c.createGain(),s=t0+n[1],d=n[2];o.type=n[3];o.frequency.value=n[0];g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(Math.max(.001,n[4]*.5),s+.015);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(m);o.start(s);o.stop(s+d+.05)})}catch(e){}}
+function ntBuzz(){if(NTP.vib&&navigator.vibrate){try{navigator.vibrate([200,100,200])}catch(e){}}}
+function ntSys(rows){if(!NTP.sys||!("Notification" in window)||Notification.permission!=="granted")return;var r=rows[0],many=rows.length>1,title=many?rows.length+" notifikasi baru":(r.judul||"e-Santri"),body=many?(r.judul||""):(r.isi||""),data={t:many?"":(r.tautan||"")},opt={body:body,tag:"es-nt",renotify:true,data:data,icon:NT.icon,badge:NT.icon,vibrate:NTP.vib?[200,100,200]:void 0};
+var show=function(){try{var n=new Notification(title,opt);n.onclick=function(){window.focus();n.close();ntGo(data.t)}}catch(e){}};
+if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(function(reg){if(reg&&reg.showNotification)return reg.showNotification(title,opt);show()}).catch(show)}else show()}
+function ntToast(r,n){var d=document.getElementById("nttoast");if(!d){d=document.createElement("button");d.id="nttoast";d.type="button";d.className="nt-toast";document.body.appendChild(d)}d.innerHTML="<b>"+dsE(n>1?n+" notifikasi baru":(r.judul||"Notifikasi"))+"</b>"+(n>1||!r.isi?"":"<span>"+dsE(r.isi)+"</span>");d.setAttribute("data-t",n>1?"":(r.tautan||""));d.classList.add("show");clearTimeout(NT.tt);NT.tt=setTimeout(function(){d.classList.remove("show")},6000)}
+function ntAlert(rows){if(!rows.length)return;if(NTP.sound)ntPlay(NTP.tone);ntBuzz();if(document.hidden)ntSys(rows);else ntToast(rows[0],rows.length)}
+function ntNew(rows){var fresh=[];(rows||[]).forEach(function(r){if(!r||!r.id||r.dibaca||NT.seen[r.id])return;NT.seen[r.id]=1;if((Date.parse(r.created_at)||0)>NT.last)fresh.push(r)});if(!fresh.length)return;fresh.forEach(function(r){var t=Date.parse(r.created_at)||0;if(t>NT.last)NT.last=t});ntSaveLast();fresh.sort(function(a,b){return Date.parse(b.created_at)-Date.parse(a.created_at)});ntAlert(fresh)}
+function ntSw(){try{if(!("serviceWorker" in navigator))return;if(!NT.swm){NT.swm=1;navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&typeof e.data.nt==="string")ntGo(e.data.nt)})}navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}}
+function ntBoot(){try{NT.last=+localStorage.getItem("es_nt_last_"+SESS.id)||0}catch(e){}var im=document.querySelector(".logo img");NT.icon=im&&im.src&&im.src.length<300000?im.src:void 0;ntSw();
+if(!NT.ch&&sb.channel){try{NT.ch=sb.channel("nt-"+SESS.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifikasi",filter:"user_id=eq."+SESS.id},function(p){var r=p.new;if(r&&!r.dibaca){NT.n++;ntBadge();ntNew([r])}}).subscribe()}catch(e){}}}
+function ntPoll(){if(!SESS||!sb)return;sb.from("notifikasi").select("id,judul,isi,tautan,created_at",{count:"exact"}).eq("user_id",SESS.id).eq("dibaca",false).order("created_at",{ascending:false}).limit(10).then(function(x){if(x.error)return;NT.n=x.count||0;ntBadge();var a=x.data||[];if(!NT.last){var m=1;a.forEach(function(r){NT.seen[r.id]=1;var t=Date.parse(r.created_at)||0;if(t>m)m=t});NT.last=m;ntSaveLast();return}ntNew(a)}).catch(function(){})}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)ntPoll()});
+function ntSetHtml(){var perm="Notification" in window?Notification.permission:"unsupported",st=perm==="granted"?"Aktif":perm==="denied"?"Diblokir di pengaturan browser":perm==="unsupported"?"Tidak didukung perangkat ini":"Belum diaktifkan";
+return '<details class="np-set"><summary>Suara &amp; notifikasi perangkat</summary>'+
+'<label class="np-row"><span>Nada dering</span><input type="checkbox" data-ntp="sound"'+(NTP.sound?" checked":"")+'></label>'+
+'<label class="np-row"><span>Pilih nada</span><select data-ntp="tone">'+Object.keys(NTLBL).map(function(k){return '<option value="'+k+'"'+(NTP.tone===k?" selected":"")+'>'+NTLBL[k]+'</option>'}).join("")+'</select></label>'+
+'<label class="np-row"><span>Volume</span><input type="range" min="10" max="100" step="5" value="'+Math.round(NTP.vol*100)+'" data-ntp="vol"></label>'+
+'<label class="np-row"><span>Getar</span><input type="checkbox" data-ntp="vib"'+(NTP.vib?" checked":"")+'></label>'+
+'<div class="np-row"><span>Notifikasi perangkat: <b>'+st+'</b></span>'+(perm==="default"?'<button type="button" class="ds-btn s" data-ntp="perm">Aktifkan</button>':"")+'</div>'+
+'<button type="button" class="ds-btn g s" data-ntp="test">Coba bunyikan</button></details>'}
+function ntAsk(){if(!("Notification" in window))return;var f=function(){ntSw();var p=document.getElementById("npanel");if(p){p.hidden=true;ntToggle();var d=document.querySelector("#npanel .np-set");if(d)d.open=true}};try{var pr=Notification.requestPermission(f);if(pr&&pr.then)pr.then(f)}catch(e){}}
+document.addEventListener("change",function(e){var el=e.target,k=el.getAttribute&&el.getAttribute("data-ntp");if(!k)return;if(k==="sound"||k==="vib")NTP[k]=el.checked?1:0;else if(k==="tone"){NTP.tone=el.value;ntPlay(NTP.tone)}else if(k==="vol"){NTP.vol=(+el.value)/100;ntPlay(NTP.tone)}ntSave()});
+document.addEventListener("click",function(e){var t=e.target,tt=t.closest&&t.closest("#nttoast");if(tt){tt.classList.remove("show");var l=tt.getAttribute("data-t");if(l)ntGo(l);else if(document.getElementById("npanel")&&document.getElementById("npanel").hidden)ntToggle();return}var el=t.closest&&t.closest("[data-ntp]"),k=el&&el.getAttribute("data-ntp");if(k==="test"){ntPlay(NTP.tone);ntBuzz()}else if(k==="perm")ntAsk()});
 function ntLoad(){sb.from("notifikasi").select("*").eq("user_id",SESS.id).order("created_at",{ascending:false}).limit(30).then(function(x){var l=document.getElementById("nplist");if(!l)return;if(x.error){l.innerHTML='<div class="ds-msg err">Notifikasi tidak dapat dimuat.</div>';return}var a=x.data||[];l.innerHTML=a.length?a.map(function(n){return '<button type="button" class="np-i'+(n.dibaca?"":" un")+'" data-nt="go" data-id="'+dsE(n.id)+'" data-t="'+dsE(n.tautan||"")+'"><b>'+dsE(n.judul)+'</b>'+(n.isi?'<span>'+dsE(n.isi)+'</span>':"")+'<small>'+dsE(dsAgo(n.created_at))+'</small></button>'}).join(""):'<div class="ds-msg">Belum ada notifikasi.</div>'}).catch(function(){var l=document.getElementById("nplist");if(l)l.innerHTML='<div class="ds-msg err">Tidak dapat terhubung ke server.</div>'})}
-function ntToggle(){var p=document.getElementById("npanel");if(!p)return;if(!p.hidden){p.hidden=true;return}p.hidden=false;p.innerHTML='<div class="np-h"><b>Notifikasi</b><button type="button" class="ds-btn g s" data-nt="all">Tandai semua dibaca</button></div><div id="nplist"><div class="ds-msg">Memuat...</div></div>';ntLoad()}
+function ntToggle(){var p=document.getElementById("npanel");if(!p)return;if(!p.hidden){p.hidden=true;return}p.hidden=false;p.innerHTML='<div class="np-h"><b>Notifikasi</b><button type="button" class="ds-btn g s" data-nt="all">Tandai semua dibaca</button></div>'+ntSetHtml()+'<div id="nplist"><div class="ds-msg">Memuat...</div></div>';ntLoad()}
 function goHash(h){if(location.hash===h)route();else location.hash=h}
 function ntGo(t){if(!t)return;var a=t.split(":"),k=a[0],id=a[1]||"";if(k==="diskusi"){DS.pend=id;goHash("#diskusi")}else if(k==="tugas"){TG.pend=id;goHash("#tugas")}else if(k==="curhat")goHash("#curhat");else if(k==="video")goHash("#video");else if(k==="materi")goHash("#materi");else if(k==="hackking")goHash("#hack-king");else if(k==="kuis")goHash("#kuis");else if(k==="presensi")goHash("#presensi");else if(k==="kelas"){PR.pend="kelas";goHash("#presensi")}else if(k==="profil")goHash("#profil")}
 document.addEventListener("click",function(e){var t=e.target,el=t.closest&&t.closest("[data-nt]"),p=document.getElementById("npanel");
