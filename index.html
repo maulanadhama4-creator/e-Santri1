@@ -553,7 +553,15 @@ body.locked #auth{display:flex}
 .mj{max-width:1100px;margin:0 auto}
 .mj-hero{position:relative;margin:12px 0 22px;padding:46px 16px 40px;border-radius:22px;text-align:center;color:#fff;background:radial-gradient(500px 240px at 90% -10%,rgba(43,179,166,.4),transparent 60%),linear-gradient(135deg,var(--navy),#1b9a90)}
 .mj-hero h2{margin:0;font-size:clamp(32px,6vw,52px);color:#fff}.mj-hero p{margin:6px 0 0;opacity:.95}
-.mj-send{position:absolute;top:14px;right:14px;background:#f5b800;color:#1b1b1b;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.mj-act{position:absolute;top:14px;right:14px;left:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.mj-send{background:#f5b800;color:#1b1b1b;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.mj-gh{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+@media(max-width:560px){.mj-hero{padding-top:104px}}
+.mj-box{background:var(--card);border-radius:20px;padding:18px;width:100%;max-width:740px;color:var(--text)}
+.mj-mh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.mj-mh h3{margin:0}
+.mj-it{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;display:grid;gap:8px}
+.mj-it img{max-width:240px;width:100%;border-radius:12px}.mj-it h4{margin:0;font-size:17px;line-height:1.35}
+.mj-nas{white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.7}
 .mj-feat{display:grid;grid-template-columns:1.7fr 1fr;gap:22px}.mj-feat.one{grid-template-columns:1fr}
 @media(max-width:760px){.mj-feat{grid-template-columns:1fr}}
 .mj-fm{cursor:pointer}.mj-fm img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px;display:block;background:var(--line)}
@@ -795,14 +803,17 @@ function mjTgl(d){return d?new Date(d).toLocaleDateString("id-ID",{day:"numeric"
 function mjImg(p,c){return mjEl("img",{src:MJ.urls[p]||"",alt:"",className:c||""})}
 function majalahPage(){
 return '<main class="mj"><div class="crumb"><a href="#beranda">Beranda</a> › Umum › Majalah</div>'
-+'<div id="mjList"><section class="mj-hero"><button type="button" class="mj-send" id="mjSend">Kirim Karya</button><h2>Majalah</h2><p>Karya dan tulisan santri, kader, dan mahasiswa</p></section>'
++'<div id="mjList"><section class="mj-hero"><div class="mj-act"><button type="button" class="mj-gh" id="mjKur" hidden>Kurasi</button><button type="button" class="mj-gh" id="mjMine">Karya Saya</button><button type="button" class="mj-send" id="mjSend">Kirim Karya</button></div><h2>Majalah</h2><p>Karya dan tulisan santri, kader, dan mahasiswa</p></section>'
 +'<div class="mj-feat" id="mjFeat"></div><div class="mj-dots" id="mjDots"></div>'
 +'<h3 class="mj-sh">Majalah Terkini</h3><div class="mj-pills" id="mjPills"></div><div class="mj-grid" id="mjGrid"></div></div>'
 +'<section class="mj-read" id="mjRead" hidden></section></main>'}
 function majalahInit(){
 if(!SESS||!sb)return;
 clearInterval(MJ.t);MJ.items=[];MJ.f="Semua";MJ.i=0;
-mjG("mjSend").onclick=mjKirim;
+mjG("mjSend").onclick=mjKirim;mjG("mjMine").onclick=mjSaya;
+if(SESS.r==="developer"){var kb=mjG("mjKur");kb.hidden=false;kb.onclick=mjKurasi;mjBadge()}
+mjLoad()}
+function mjLoad(){
 sb.from("majalah_karya").select("id,nama,judul,rubrik,gambar_path,terbit_at").eq("status","terbit").order("terbit_at",{ascending:false}).then(function(r){
 if(!mjG("mjFeat"))return;
 if(r.error){mjG("mjFeat").replaceChildren(mjEl("div",{className:"ds-msg err",textContent:"Majalah tidak dapat dimuat."}));return}
@@ -841,6 +852,43 @@ snd.append(mjEl("div",{},mjEl("small",{textContent:"Pengirim"}),mjEl("b",{textCo
 d.replaceChildren(mjEl("a",{className:"mj-back",href:"#majalah",textContent:"Kembali ke Majalah",onclick:function(e){e.preventDefault();d.hidden=true;mjG("mjList").hidden=false;window.scrollTo(0,0);mjSlide()}}),
 mjEl("div",{className:"mj-rb big",textContent:k.rubrik}),mjEl("h2",{textContent:k.judul}),mjEl("div",{className:"mj-dt c",textContent:mjTgl(k.terbit_at)}),snd,mjImg(k.gambar_path,"mj-cv"),mjEl("div",{className:"mj-body",textContent:r.data.naskah}));
 mjG("mjList").hidden=true;d.hidden=false;window.scrollTo(0,0)}).catch(function(){mjToast("Tidak dapat terhubung ke server.")})}
+function mjModal(t){var body=mjEl("div"),x=mjEl("button",{type:"button",className:"ds-btn g s",textContent:"Tutup"}),box=mjEl("div",{className:"mj-box"},mjEl("div",{className:"mj-mh"},mjEl("h3",{textContent:t}),x),body),ov=mjEl("div",{className:"mj-ov"},box);x.onclick=function(){ov.remove()};ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.append(ov);return{body:body}}
+var MJ_S={menunggu:"Menunggu kurasi",terbit:"Terbit",revisi:"Perlu revisi",ditolak:"Ditolak",tolak:"Ditolak"};
+function mjSaya(){
+var m=mjModal("Karya Saya");m.body.append(mjEl("div",{className:"ds-msg",textContent:"Memuat…"}));
+sb.from("majalah_karya").select("id,judul,rubrik,status,catatan,created_at").eq("author_id",SESS.id).order("created_at",{ascending:false}).then(function(r){
+m.body.replaceChildren();
+if(r.error)return m.body.append(mjEl("div",{className:"ds-msg err",textContent:"Karya tidak dapat dimuat."}));
+if(!r.data.length)return m.body.append(mjEl("div",{className:"ds-msg",textContent:"Belum ada kiriman."}));
+r.data.forEach(function(k){m.body.append(mjEl("div",{className:"mj-it"},mjEl("h4",{textContent:k.judul}),
+mjEl("div",{className:"ds-meta"},mjEl("span",{className:"ds-chip"+(k.status==="revisi"||k.status==="tolak"||k.status==="ditolak"?" o":""),textContent:MJ_S[k.status]||k.status}),mjEl("span",{textContent:k.rubrik+" · "+mjTgl(k.created_at)})),
+k.catatan?mjEl("div",{className:"ds-msg",style:"text-align:left",textContent:"Catatan kurator: "+k.catatan}):null))})
+}).catch(function(){m.body.replaceChildren(mjEl("div",{className:"ds-msg err",textContent:"Tidak dapat terhubung ke server."}))})}
+function mjBadge(){sb.from("majalah_karya").select("id").eq("status","menunggu").then(function(r){var b=mjG("mjKur");if(b&&!r.error)b.textContent="Kurasi"+((r.data||[]).length?" ("+r.data.length+")":"")}).catch(function(){})}
+function mjKurasi(){var m=mjModal("Kurasi Karya");mjKurLoad(m)}
+function mjKurLoad(m){
+m.body.replaceChildren(mjEl("div",{className:"ds-msg",textContent:"Memuat…"}));
+sb.from("majalah_karya").select("id,nama,judul,rubrik,naskah,gambar_path,created_at").eq("status","menunggu").order("created_at").then(function(r){
+m.body.replaceChildren();
+if(r.error)return m.body.append(mjEl("div",{className:"ds-msg err",textContent:"Antrean tidak dapat dimuat."}));
+if(!r.data.length)return m.body.append(mjEl("div",{className:"ds-msg",textContent:"Antrean kosong. Semua karya sudah dikurasi."}));
+return sb.storage.from(MJ_B).createSignedUrls(r.data.map(function(d){return d.gambar_path}),3600).catch(function(){return{data:[]}}).then(function(u){
+r.data.forEach(function(k,i){
+var cat=mjEl("textarea",{className:"ds-ta",rows:2,placeholder:"Catatan (wajib untuk revisi atau tolak)",style:"min-height:64px"}),info=mjEl("div",{className:"ds-msg err",hidden:true}),btns=[];
+function aksi(a){return function(){
+if(a!=="terbit"&&!cat.value.trim()){info.textContent="Catatan wajib diisi untuk revisi atau tolak.";info.hidden=false;return}
+btns.forEach(function(b){b.disabled=true});info.hidden=true;
+sb.rpc("kurasi_karya",{p_id:k.id,p_aksi:a,p_catatan:cat.value.trim()}).then(function(x){
+if(x.error){btns.forEach(function(b){b.disabled=false});info.textContent=x.error.message&&x.error.message.length<120?x.error.message:"Kurasi gagal. Anda mungkin tidak punya izin.";info.hidden=false;return}
+mjToast(a==="terbit"?"Karya diterbitkan.":a==="revisi"?"Karya dikembalikan untuk revisi.":"Karya ditolak.");
+mjKurLoad(m);mjBadge();mjLoad()}).catch(function(){btns.forEach(function(b){b.disabled=false});info.textContent="Tidak dapat terhubung ke server.";info.hidden=false})}}
+var row=mjEl("div",{className:"ds-row"});
+[["Terbitkan","terbit",""],["Revisi","revisi"," g"],["Tolak","tolak"," d"]].forEach(function(t){var b=mjEl("button",{type:"button",className:"ds-btn s"+t[2],textContent:t[0]});b.onclick=aksi(t[1]);btns.push(b);row.append(b)});
+var su=u.data&&u.data[i]&&u.data[i].signedUrl;
+m.body.append(mjEl("article",{className:"mj-it"},su?mjEl("img",{src:su,alt:""}):null,mjEl("h4",{textContent:k.judul}),
+mjEl("div",{className:"ds-meta"},mjEl("span",{className:"ds-chip",textContent:k.rubrik}),mjEl("span",{textContent:"Oleh "+k.nama+" · "+mjTgl(k.created_at)})),
+mjEl("div",{className:"mj-nas",textContent:k.naskah}),cat,info,row))})})
+}).catch(function(){m.body.replaceChildren(mjEl("div",{className:"ds-msg err",textContent:"Tidak dapat terhubung ke server."}))})}
 function mjToast(t){var n=mjEl("div",{className:"mj-toast",textContent:t});document.body.append(n);setTimeout(function(){n.remove()},3500)}
 function mjKirim(){
 var pesan=mjEl("div",{className:"ds-msg",hidden:true}),nama=mjEl("input",{className:"ds-in",placeholder:"Nama",maxLength:80}),judul=mjEl("input",{className:"ds-in",placeholder:"Judul",maxLength:150}),
@@ -866,7 +914,7 @@ return sb.storage.from(MJ_B).upload(path,blob,{contentType:"image/jpeg"})}).then
 if(u.error)throw u.error;
 return sb.from("majalah_karya").insert({nama:nama.value.trim(),judul:judul.value.trim(),rubrik:rub.value,gambar_path:path,naskah:nas.value})}).then(function(x){
 if(x.error){sb.storage.from(MJ_B).remove([path]);throw x.error}
-ov.remove();mjToast("Karya terkirim dan menunggu kurasi.")}).catch(function(err){say("Gagal: "+(err&&err.message?err.message:"coba lagi."));kirim.disabled=false})};
+ov.remove();mjToast("Karya terkirim dan menunggu kurasi.");if(mjG("mjKur")&&!mjG("mjKur").hidden)mjBadge()}).catch(function(err){say("Gagal: "+(err&&err.message?err.message:"coba lagi."));kirim.disabled=false})};
 document.body.append(ov);nama.focus()}
 function cleanupPages(){clearInterval(MJ.t);if(QRT){clearInterval(QRT);QRT=0}prScanStop();chStop()}
 function pfMsg(t,ok){var e=document.getElementById("pfmsg");if(e){e.textContent=t||"";e.className="ds-msg"+(ok?"":" err");e.hidden=!t}}
